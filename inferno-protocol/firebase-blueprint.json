@@ -1,0 +1,158 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "owner", "member", "user"] },
+        "status": { "type": "string", "enum": ["active", "suspended", "banned"] },
+        "joinedTeams": { "type": "array", "items": { "type": "string" } },
+        "verified": { "type": "boolean" },
+        "isVerified": { "type": "boolean" },
+        "verificationCompleted": { "type": "boolean" },
+        "verificationStatus": { "type": "string" },
+        "teamId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "proofLinks": {
+          "type": "object",
+          "properties": {
+            "faceProof": { "type": "string" },
+            "signatureProof": { "type": "string" }
+          }
+        },
+        "avatarStyle": {
+          "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "border": { "type": "string" },
+            "background": { "type": "string" }
+          }
+        },
+        "greenStatusStartedAt": { "type": "string", "format": "date-time" },
+        "greenStatusDurationDays": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "VerificationRecord": {
+      "title": "VerificationRecord",
+      "description": "Detailed record of a specific team approval",
+      "type": "object",
+      "properties": {
+        "teamId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "externalImageLink": { "type": "string" },
+        "externalSignatureLink": { "type": "string" },
+        "rulesAcceptedText": { "type": "string" },
+        "memberRulesAcceptedText": { "type": "string" },
+        "verifiedAt": { "type": "string", "format": "date-time" },
+        "appliedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Team": {
+      "title": "Team",
+      "description": "A team that users can apply to join",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "members": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "description"]
+    },
+    "Application": {
+      "title": "Application",
+      "description": "A user's application to join a team",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "teamId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "verified", "rejected"] },
+        "faceVerificationData": { "type": "string" },
+        "signature": { "type": "string" },
+        "appliedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "teamId", "status"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A task assigned to a user",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "status": { "type": "string", "enum": ["todo", "in-progress", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "assignedTo", "status"]
+    },
+    "Rule": {
+      "title": "Rule",
+      "description": "General rules for the system",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string" },
+        "order": { "type": "number" }
+      },
+      "required": ["content"]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "A request to leave a team",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "teamId": { "type": "string" },
+        "teamName": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "userEmail", "teamId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/users/{userId}/private_verification/{recordId}": {
+      "schema": "VerificationRecord",
+      "description": "Historical team application records"
+    },
+    "/teams/{teamId}": {
+      "schema": "Team",
+      "description": "Team data"
+    },
+    "/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "User applications"
+    },
+    "/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Assigned tasks"
+    },
+    "/rules/{ruleId}": {
+      "schema": "Rule",
+      "description": "System rules"
+    },
+    "/leave_requests/{requestId}": {
+      "schema": "LeaveRequest",
+      "description": "Leave requests from users"
+    },
+    "/notifications/{notificationId}": {
+      "schema": "LeaveRequest",
+      "description": "Admin notifications"
+    }
+  }
+}

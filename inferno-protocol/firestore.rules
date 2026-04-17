@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (
+          (request.auth.token.get('email', '').lower() == "rockg4126@gmail.com" || 
+           request.auth.token.get('email', '').lower() == "rockg6065@gmail.com" || 
+           request.auth.token.get('email', '').lower() == "rockg4122@gmail.com") ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin' || 
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'owner'))
+        );
+    }
+
+    function isSuperOwner() {
+      return isAuthenticated() && 
+        (
+          (request.auth.token.keys().contains('email') && (request.auth.token.email.lower() == "rockg4126@gmail.com" || request.auth.token.email.lower() == "rockg6065@gmail.com" || request.auth.token.email.lower() == "rockg4122@gmail.com")) ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'owner')
+        );
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || 
+                    (isAuthenticated() && resource.data.get('verified', false) == true) || 
+                    isAdmin();
+      allow create: if request.auth != null
+                    && request.auth.uid == userId
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.role == "user";
+      allow update: if isSuperOwner() || 
+                    (isAdmin() && resource.data.get('role', 'user') != 'owner' && request.resource.data.get('role', 'user') != 'owner') ||
+                    (isOwner(userId) && request.resource.data.get('role', 'user') == resource.data.get('role', 'user'));
+      allow delete: if isSuperOwner() || (isAdmin() && resource.data.get('role', 'user') != 'owner');
+
+      match /private_verification/{docId} {
+        allow read, write: if isAdmin();
+      }
+    }
+
+    match /config/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /popular_people/{personId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /applications/{applicationId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.assignedTo == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    match /rules/{ruleId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /leave_requests/{requestId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+  }
+}

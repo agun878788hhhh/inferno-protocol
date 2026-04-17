@@ -1,0 +1,6 @@
+{
+  "name": "Inferno Protocol",
+  "description": "A clean and stable team management and verification system with admin control.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}
